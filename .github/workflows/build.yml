@@ -14,10 +14,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Locate project folder
+      - name: Prepare project (uses the zip if the files are not unpacked)
         run: |
           F=$(find . -name settings.gradle -not -path './.git/*' | head -1)
-          if [ -z "$F" ]; then echo "settings.gradle not found"; exit 1; fi
+          if [ -z "$F" ]; then
+            Z=$(find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | head -1)
+            if [ -z "$Z" ]; then echo "No settings.gradle and no zip found in the repo"; exit 1; fi
+            mkdir -p _proj
+            unzip -q -o "$Z" -d _proj
+            F=$(find _proj -name settings.gradle | head -1)
+            if [ -z "$F" ]; then echo "No settings.gradle inside $Z"; exit 1; fi
+          fi
           echo "PROJECT_DIR=$(dirname "$F")" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
